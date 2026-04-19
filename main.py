@@ -1,8 +1,8 @@
 from fastapi import FastAPI, HTTPException, Query
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pytrends.request import TrendReq
-import tweepy
+import httpx
 import os
 from pathlib import Path
 from dotenv import load_dotenv
@@ -17,6 +17,8 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+NEWS_API_BASE = "https://newsapi.org/v2/everything"
 
 
 @app.get("/")
@@ -70,60 +72,49 @@ async def get_related(keyword: str, timeframe: str = "today 3-m"):
         raise HTTPException(status_code=500, detail=f"関連クエリ取得エラー: {str(e)}")
 
 
-@app.get("/api/tweets")
-async def get_tweets(keyword: str, count: int = Query(default=10, le=10), lang: str = "ja"):
-    bearer_token = os.getenv("X_BEARER_TOKEN")
-    if not bearer_token or bearer_token == "your_bearer_token_here":
-        return {"tweets": [], "error": "X API Bearer Token が設定されていません"}
+@app.get("/api/news")
+async def get_news(keyword: str, count: int = Query(default=10, le=20), lang: str = "jp"):
+    api_key = os.getenv("NEWS_API_KEY")
+    if not api_key or api_key == "your_news_api_key_here":
+        return {"articles": [], "error": "NewsAPI キーが設定されていません。https://newsapi.org で無料取得できます。"}
+
+    lang_map = {"ja": "jp", "en": "en", "jp": "jp"}
+    api_lang = lang_map.get(lang, "jp")
 
     try:
-        client = tweepy.Client(bearer_token=bearer_token, wait_on_rate_limit=False)
+        async with httpx.AsyncClient(timeout=10) as client:
+            resp = await client.get(NEWS_API_BASE, params={
+                "q": keyword,
+                "language": api_lang,
+                "sortBy": "popularity",
+                "pageSize": count,
+                "apiKey": api_key,
+            })
 
-        lang_filter = f" lang:{lang}" if lang else ""
-        query = f"{keyword} -is:retweet{lang_filter}"
+        if resp.status_code == 401:
+            return {"articles": [], "error": "NewsAPI キーが無効です。"}
+        if resp.status_code == 426:
+            return {"articles": [], "error": "NewsAPI 無料プランの制限に達しました（100req/日）。"}
+        if resp.status_code != 200:
+            return {"articles": [], "error": f"NewsAPI エラー: {resp.status_code}"}
 
-        response = client.search_recent_tweets(
-            query=query,
-            max_results=max(10, count),
-            tweet_fields=["created_at", "public_metrics", "text", "author_id"],
-            expansions=["author_id"],
-            user_fields=["name", "username", "profile_image_url"],
-        )
+        data = resp.json()
+        articles = []
+        for a in data.get("articles", []):
+            if a.get("title") == "[Removed]":
+                continue
+            articles.append({
+                "title": a.get("title", ""),
+                "description": a.get("description", ""),
+                "url": a.get("url", ""),
+                "source": a.get("source", {}).get("name", ""),
+                "published_at": a.get("publishedAt", ""),
+                "image": a.get("urlToImage", ""),
+                "author": a.get("author", ""),
+            })
 
-        users = {}
-        if response.includes and "users" in response.includes:
-            for user in response.includes["users"]:
-                users[user.id] = {
-                    "name": user.name,
-                    "username": user.username,
-                    "avatar": getattr(user, "profile_image_url", None),
-                }
-
-        tweets = []
-        if response.data:
-            for tweet in response.data:
-                metrics = tweet.public_metrics or {}
-                tweets.append({
-                    "id": str(tweet.id),
-                    "text": tweet.text,
-                    "created_at": tweet.created_at.isoformat() if tweet.created_at else None,
-                    "url": f"https://x.com/i/web/status/{tweet.id}",
-                    "metrics": {
-                        "likes": metrics.get("like_count", 0),
-                        "retweets": metrics.get("retweet_count", 0),
-                        "replies": metrics.get("reply_count", 0),
-                        "quotes": metrics.get("quote_count", 0),
-                    },
-                    "author": users.get(tweet.author_id, {"name": "Unknown", "username": "unknown"}),
-                    "engagement": metrics.get("like_count", 0) + metrics.get("retweet_count", 0) * 2,
-                })
-
-            tweets.sort(key=lambda x: x["engagement"], reverse=True)
-
-        return {"tweets": tweets[:count]}
-    except tweepy.TooManyRequests:
-        raise HTTPException(status_code=429, detail="X API レート制限に達しました。しばらく待ってから再試行してください。")
-    except tweepy.Unauthorized:
-        raise HTTPException(status_code=401, detail="X API 認証エラー。Bearer Token を確認してください。")
+        return {"articles": articles, "total": data.get("totalResults", 0)}
+    except httpx.TimeoutException:
+        raise HTTPException(status_code=504, detail="NewsAPI タイムアウト")
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"X API エラー: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"ニュース取得エラー: {str(e)}")

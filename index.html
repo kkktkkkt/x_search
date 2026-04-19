@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>X Search</title>
+  <title>トレンド検索</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -14,7 +14,6 @@
       --surface2: #22263a;
       --border: #2e3148;
       --accent: #4f8ef7;
-      --accent2: #a78bfa;
       --text: #e2e8f0;
       --text-muted: #64748b;
       --green: #34d399;
@@ -22,6 +21,7 @@
       --red: #f87171;
     }
 
+    *, body { box-sizing: border-box; }
     body {
       background: var(--bg);
       color: var(--text);
@@ -32,7 +32,7 @@
     header {
       background: var(--surface);
       border-bottom: 1px solid var(--border);
-      padding: 16px 24px;
+      padding: 14px 24px;
       display: flex;
       align-items: center;
       gap: 16px;
@@ -41,19 +41,9 @@
       z-index: 100;
     }
 
-    header h1 {
-      font-size: 20px;
-      font-weight: 700;
-      color: var(--accent);
-      white-space: nowrap;
-    }
+    header h1 { font-size: 18px; font-weight: 700; color: var(--accent); white-space: nowrap; }
 
-    .search-bar {
-      display: flex;
-      flex: 1;
-      gap: 8px;
-      max-width: 640px;
-    }
+    .search-bar { display: flex; flex: 1; gap: 8px; max-width: 640px; }
 
     .search-bar input {
       flex: 1;
@@ -66,16 +56,15 @@
       outline: none;
       transition: border-color 0.2s;
     }
-
     .search-bar input:focus { border-color: var(--accent); }
 
-    .tf-select {
+    select.ctrl {
       background: var(--bg);
       border: 1px solid var(--border);
       border-radius: 8px;
       padding: 8px 10px;
       color: var(--text);
-      font-size: 14px;
+      font-size: 13px;
       outline: none;
       cursor: pointer;
     }
@@ -90,36 +79,18 @@
       font-weight: 600;
       cursor: pointer;
       transition: opacity 0.2s;
+      white-space: nowrap;
     }
-
     .btn:hover { opacity: 0.85; }
-    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
-
-    .btn-sm {
-      font-size: 12px;
-      padding: 4px 10px;
-      border-radius: 6px;
-    }
-
+    .btn-sm { font-size: 12px; padding: 4px 10px; border-radius: 6px; }
     .btn-ghost {
       background: transparent;
       border: 1px solid var(--border);
       color: var(--text-muted);
     }
+    .btn-ghost:hover { border-color: var(--accent); color: var(--accent); opacity: 1; }
 
-    .btn-ghost:hover {
-      border-color: var(--accent);
-      color: var(--accent);
-      opacity: 1;
-    }
-
-    main {
-      max-width: 1280px;
-      margin: 0 auto;
-      padding: 24px 20px;
-      display: grid;
-      gap: 24px;
-    }
+    main { max-width: 1280px; margin: 0 auto; padding: 20px; display: grid; gap: 20px; }
 
     .card {
       background: var(--surface);
@@ -129,38 +100,21 @@
     }
 
     .card-title {
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 600;
       color: var(--text-muted);
       text-transform: uppercase;
       letter-spacing: 0.08em;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
 
-    /* Trend chart */
-    .chart-wrap {
-      position: relative;
-      height: 220px;
-    }
+    .chart-wrap { position: relative; height: 220px; }
 
-    /* Two-column layout */
-    .two-col {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 16px;
-    }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 700px) { .two-col { grid-template-columns: 1fr; } }
 
-    @media (max-width: 700px) {
-      .two-col { grid-template-columns: 1fr; }
-    }
-
-    /* Related query chips */
-    .chips {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-
+    /* Chips */
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; }
     .chip {
       background: var(--surface2);
       border: 1px solid var(--border);
@@ -171,201 +125,123 @@
       display: flex;
       align-items: center;
       gap: 6px;
-      transition: border-color 0.2s, color 0.2s;
       color: var(--text);
+      transition: border-color 0.2s, color 0.2s;
     }
-
-    .chip:hover {
-      border-color: var(--accent);
-      color: var(--accent);
-    }
-
-    .chip .val {
-      font-size: 11px;
-      color: var(--text-muted);
-    }
-
+    .chip:hover { border-color: var(--accent); color: var(--accent); }
+    .chip .val { font-size: 11px; color: var(--text-muted); }
     .chip.rising .val { color: var(--green); }
 
-    /* Tweet cards */
-    .tweets-grid {
-      display: grid;
-      gap: 12px;
-    }
+    /* News cards */
+    .news-grid { display: grid; gap: 12px; }
 
-    .tweet-card {
+    .news-card {
       background: var(--surface2);
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 14px 16px;
       display: flex;
-      flex-direction: column;
-      gap: 10px;
+      gap: 14px;
+      padding: 14px;
       transition: border-color 0.2s;
+      text-decoration: none;
+      color: inherit;
     }
+    .news-card:hover { border-color: var(--accent); }
 
-    .tweet-card:hover { border-color: var(--accent); }
-
-    .tweet-header {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .avatar {
-      width: 36px;
-      height: 36px;
-      border-radius: 50%;
-      background: var(--border);
+    .news-thumb {
+      width: 80px;
+      height: 60px;
+      border-radius: 6px;
+      object-fit: cover;
       flex-shrink: 0;
+      background: var(--border);
+    }
+
+    .news-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+
+    .news-title {
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 1.4;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
       overflow: hidden;
     }
 
-    .avatar img { width: 100%; height: 100%; object-fit: cover; }
-
-    .author-info .name {
-      font-weight: 600;
-      font-size: 14px;
-    }
-
-    .author-info .handle {
-      font-size: 12px;
-      color: var(--text-muted);
-    }
-
-    .tweet-text {
-      font-size: 14px;
-      line-height: 1.6;
-      white-space: pre-wrap;
-      word-break: break-word;
-    }
-
-    .tweet-footer {
-      display: flex;
-      align-items: center;
-      gap: 16px;
-      font-size: 12px;
-      color: var(--text-muted);
-    }
-
-    .metric { display: flex; align-items: center; gap: 4px; }
-
-    .tweet-actions { margin-left: auto; display: flex; gap: 8px; }
-
-    /* Breadcrumb history */
-    .breadcrumb {
-      display: flex;
-      align-items: center;
-      gap: 6px;
+    .news-desc {
       font-size: 13px;
       color: var(--text-muted);
-      flex-wrap: wrap;
+      line-height: 1.5;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
     }
 
-    .breadcrumb .crumb {
-      cursor: pointer;
-      color: var(--accent);
-    }
+    .news-meta { font-size: 11px; color: var(--text-muted); display: flex; gap: 10px; align-items: center; }
+    .news-source { color: var(--accent); font-weight: 600; }
 
+    .news-footer { display: flex; align-items: center; justify-content: space-between; margin-top: 4px; }
+
+    /* Breadcrumb */
+    .breadcrumb { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-muted); flex-wrap: wrap; }
+    .breadcrumb .crumb { cursor: pointer; color: var(--accent); }
     .breadcrumb .crumb:hover { text-decoration: underline; }
     .breadcrumb .sep { color: var(--border); }
 
-    /* Loading / empty */
-    .placeholder {
-      text-align: center;
-      color: var(--text-muted);
-      padding: 40px 0;
-      font-size: 14px;
-    }
-
+    /* States */
+    .placeholder { text-align: center; color: var(--text-muted); padding: 36px 0; font-size: 14px; }
     .spinner {
-      display: inline-block;
-      width: 18px;
-      height: 18px;
-      border: 2px solid var(--border);
-      border-top-color: var(--accent);
-      border-radius: 50%;
-      animation: spin 0.7s linear infinite;
-      vertical-align: middle;
-      margin-right: 6px;
+      display: inline-block; width: 16px; height: 16px;
+      border: 2px solid var(--border); border-top-color: var(--accent);
+      border-radius: 50%; animation: spin 0.7s linear infinite;
+      vertical-align: middle; margin-right: 6px;
     }
-
     @keyframes spin { to { transform: rotate(360deg); } }
 
     .error-msg {
-      background: rgba(248, 113, 113, 0.1);
-      border: 1px solid rgba(248, 113, 113, 0.3);
-      border-radius: 8px;
-      padding: 10px 14px;
-      font-size: 13px;
-      color: var(--red);
+      background: rgba(248,113,113,0.08); border: 1px solid rgba(248,113,113,0.3);
+      border-radius: 8px; padding: 10px 14px; font-size: 13px; color: var(--red);
     }
-
     .warn-msg {
-      background: rgba(251, 146, 60, 0.1);
-      border: 1px solid rgba(251, 146, 60, 0.3);
-      border-radius: 8px;
-      padding: 10px 14px;
-      font-size: 13px;
-      color: var(--orange);
+      background: rgba(251,146,60,0.08); border: 1px solid rgba(251,146,60,0.3);
+      border-radius: 8px; padding: 10px 14px; font-size: 13px; color: var(--orange);
+    }
+    .info-msg {
+      background: rgba(79,142,247,0.08); border: 1px solid rgba(79,142,247,0.3);
+      border-radius: 8px; padding: 10px 14px; font-size: 13px; color: var(--accent);
     }
 
-    /* Badge */
-    .badge {
-      display: inline-block;
-      font-size: 11px;
-      padding: 2px 7px;
-      border-radius: 10px;
-      font-weight: 600;
-    }
-    .badge-green { background: rgba(52, 211, 153, 0.15); color: var(--green); }
-    .badge-blue  { background: rgba(79, 142, 247, 0.15); color: var(--accent); }
+    .badge { display: inline-block; font-size: 11px; padding: 2px 7px; border-radius: 10px; font-weight: 600; }
+    .badge-green { background: rgba(52,211,153,0.15); color: var(--green); }
 
-    .section-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 16px;
-    }
-
-    .lang-select {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 4px 8px;
-      color: var(--text);
-      font-size: 13px;
-      outline: none;
-      cursor: pointer;
-    }
+    .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
   </style>
 </head>
 <body>
 
 <header>
-  <h1>X Search</h1>
+  <h1>トレンド検索</h1>
   <div class="search-bar">
     <input id="searchInput" type="text" placeholder="キーワードを入力..." />
-    <select class="tf-select" id="timeframe">
+    <select class="ctrl" id="timeframe">
       <option value="now 7-d">7日</option>
       <option value="today 1-m">1ヶ月</option>
       <option value="today 3-m" selected>3ヶ月</option>
       <option value="today 12-m">1年</option>
     </select>
-    <button class="btn" id="searchBtn" onclick="search()">検索</button>
+    <button class="btn" onclick="search()">検索</button>
   </div>
 </header>
 
 <main>
-  <!-- Breadcrumb -->
   <div id="breadcrumb" class="breadcrumb" style="display:none"></div>
 
   <!-- Trend Chart -->
   <div class="card" id="trendCard" style="display:none">
     <div class="card-title">検索トレンド（Google Trends）</div>
-    <div class="chart-wrap">
-      <canvas id="trendChart"></canvas>
-    </div>
+    <div class="chart-wrap"><canvas id="trendChart"></canvas></div>
   </div>
 
   <!-- Related Queries -->
@@ -380,25 +256,19 @@
     </div>
   </div>
 
-  <!-- Tweets -->
-  <div class="card" id="tweetsCard" style="display:none">
+  <!-- News -->
+  <div class="card" id="newsCard" style="display:none">
     <div class="section-header">
-      <div class="card-title" style="margin-bottom:0">X 投稿 TOP</div>
-      <div style="display:flex;gap:8px;align-items:center">
-        <select class="lang-select" id="langSelect">
-          <option value="ja">日本語</option>
-          <option value="en">English</option>
-          <option value="">すべて</option>
-        </select>
-      </div>
+      <div class="card-title" style="margin-bottom:0">関連ニュース</div>
+      <select class="ctrl" id="langSelect" style="font-size:12px;padding:4px 8px">
+        <option value="jp">日本語</option>
+        <option value="en">English</option>
+      </select>
     </div>
-    <div class="tweets-grid" id="tweetsGrid"></div>
+    <div class="news-grid" id="newsGrid"></div>
   </div>
 
-  <!-- Initial placeholder -->
-  <div class="placeholder" id="initialMsg">
-    キーワードを入力して検索してください
-  </div>
+  <div class="placeholder" id="initialMsg">キーワードを入力して検索してください</div>
 </main>
 
 <script>
@@ -410,44 +280,35 @@
   searchInput.addEventListener("keydown", e => { if (e.key === "Enter") search(); });
 
   function search(keyword) {
-    const kw = (keyword || searchInput.value).trim();
+    const kw = (keyword ?? searchInput.value).trim();
     if (!kw) return;
-
-    if (keyword) {
-      searchInput.value = keyword;
-    }
-
-    if (currentKeyword && currentKeyword !== kw) {
-      history.push(currentKeyword);
-    }
+    if (keyword != null) searchInput.value = keyword;
+    if (currentKeyword && currentKeyword !== kw) history.push(currentKeyword);
     currentKeyword = kw;
     updateBreadcrumb();
 
     document.getElementById("initialMsg").style.display = "none";
     document.getElementById("trendCard").style.display = "block";
     document.getElementById("relatedSection").style.display = "grid";
-    document.getElementById("tweetsCard").style.display = "block";
+    document.getElementById("newsCard").style.display = "block";
 
     loadTrends(kw);
     loadRelated(kw);
-    loadTweets(kw);
+    loadNews(kw);
   }
 
   function updateBreadcrumb() {
     const bc = document.getElementById("breadcrumb");
-    if (history.length === 0) {
-      bc.style.display = "none";
-      return;
-    }
+    if (!history.length) { bc.style.display = "none"; return; }
     bc.style.display = "flex";
     bc.innerHTML = history.map((kw, i) =>
       `<span class="crumb" onclick="drillBack(${i})">${kw}</span><span class="sep">›</span>`
     ).join("") + `<span>${currentKeyword}</span>`;
   }
 
-  function drillBack(index) {
-    const kw = history[index];
-    history = history.slice(0, index);
+  function drillBack(i) {
+    const kw = history[i];
+    history = history.slice(0, i);
     currentKeyword = "";
     search(kw);
   }
@@ -457,193 +318,146 @@
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
+  /* ---- Trends ---- */
   async function loadTrends(keyword) {
     const tf = document.getElementById("timeframe").value;
     const card = document.getElementById("trendCard");
     const title = card.querySelector(".card-title");
-    title.innerHTML = `<span class="spinner"></span> トレンド取得中...`;
+    title.innerHTML = `<span class="spinner"></span> 取得中...`;
 
     try {
-      const res = await fetch(`/api/trends?keyword=${encodeURIComponent(keyword)}&timeframe=${tf}`);
+      const res = await fetch(`/api/trends?keyword=${enc(keyword)}&timeframe=${tf}`);
       const data = await res.json();
+      if (!res.ok) throw new Error(data.detail);
+      title.textContent = "検索トレンド（Google Trends）";
 
-      if (!res.ok) throw new Error(data.detail || "エラー");
-
-      title.textContent = `検索トレンド（Google Trends）`;
-
-      if (!data.dates || data.dates.length === 0) {
+      if (!data.dates?.length) {
         card.querySelector(".chart-wrap").innerHTML =
           `<div class="placeholder">${data.message || "データなし"}</div>`;
         return;
       }
-
       renderChart(data.dates, data.values, keyword);
     } catch (e) {
       title.textContent = "検索トレンド（Google Trends）";
-      card.querySelector(".chart-wrap").innerHTML =
-        `<div class="error-msg">⚠ ${e.message}</div>`;
+      card.querySelector(".chart-wrap").innerHTML = `<div class="error-msg">⚠ ${e.message}</div>`;
     }
   }
 
   function renderChart(dates, values, label) {
-    const ctx = document.getElementById("trendChart");
-    if (!ctx) return;
-
-    const wrap = ctx.parentElement;
+    const wrap = document.getElementById("trendChart").parentElement;
     wrap.innerHTML = `<canvas id="trendChart"></canvas>`;
-    const newCtx = document.getElementById("trendChart").getContext("2d");
-
     if (chartInstance) { chartInstance.destroy(); chartInstance = null; }
-
-    chartInstance = new Chart(newCtx, {
+    chartInstance = new Chart(document.getElementById("trendChart").getContext("2d"), {
       type: "line",
       data: {
         labels: dates,
         datasets: [{
-          label,
-          data: values,
-          borderColor: "#4f8ef7",
-          backgroundColor: "rgba(79,142,247,0.08)",
-          borderWidth: 2,
-          pointRadius: 2,
-          tension: 0.3,
-          fill: true,
+          label, data: values,
+          borderColor: "#4f8ef7", backgroundColor: "rgba(79,142,247,0.08)",
+          borderWidth: 2, pointRadius: 2, tension: 0.3, fill: true,
         }]
       },
       options: {
-        responsive: true,
-        maintainAspectRatio: false,
+        responsive: true, maintainAspectRatio: false,
         plugins: {
           legend: { display: false },
-          tooltip: {
-            backgroundColor: "#1a1d27",
-            borderColor: "#2e3148",
-            borderWidth: 1,
-            titleColor: "#e2e8f0",
-            bodyColor: "#e2e8f0",
-          }
+          tooltip: { backgroundColor:"#1a1d27", borderColor:"#2e3148", borderWidth:1, titleColor:"#e2e8f0", bodyColor:"#e2e8f0" }
         },
         scales: {
-          x: {
-            grid: { color: "#2e3148" },
-            ticks: { color: "#64748b", maxTicksLimit: 8, font: { size: 11 } }
-          },
-          y: {
-            grid: { color: "#2e3148" },
-            ticks: { color: "#64748b", font: { size: 11 } },
-            min: 0,
-            max: 100,
-          }
+          x: { grid:{ color:"#2e3148" }, ticks:{ color:"#64748b", maxTicksLimit:8, font:{size:11} } },
+          y: { grid:{ color:"#2e3148" }, ticks:{ color:"#64748b", font:{size:11} }, min:0, max:100 }
         }
       }
     });
   }
 
+  /* ---- Related ---- */
   async function loadRelated(keyword) {
     const tf = document.getElementById("timeframe").value;
     const topEl = document.getElementById("topChips");
-    const risingEl = document.getElementById("risingChips");
-    topEl.innerHTML = `<span class="spinner"></span>`;
-    risingEl.innerHTML = `<span class="spinner"></span>`;
+    const riseEl = document.getElementById("risingChips");
+    topEl.innerHTML = riseEl.innerHTML = `<span class="spinner"></span>`;
 
     try {
-      const res = await fetch(`/api/related?keyword=${encodeURIComponent(keyword)}&timeframe=${tf}`);
+      const res = await fetch(`/api/related?keyword=${enc(keyword)}&timeframe=${tf}`);
       const data = await res.json();
-
-      if (!res.ok) throw new Error(data.detail || "エラー");
+      if (!res.ok) throw new Error(data.detail);
 
       topEl.innerHTML = data.top.length
         ? data.top.map(q => chip(q.query, q.value, false)).join("")
-        : `<span style="color:var(--text-muted);font-size:13px">なし</span>`;
-
-      risingEl.innerHTML = data.rising.length
+        : none();
+      riseEl.innerHTML = data.rising.length
         ? data.rising.map(q => chip(q.query, q.value === 5000 ? "急上昇" : `+${q.value}`, true)).join("")
-        : `<span style="color:var(--text-muted);font-size:13px">なし</span>`;
+        : none();
     } catch (e) {
-      topEl.innerHTML = `<span class="error-msg">${e.message}</span>`;
-      risingEl.innerHTML = "";
+      topEl.innerHTML = `<div class="error-msg">${e.message}</div>`;
+      riseEl.innerHTML = "";
     }
   }
 
   function chip(query, val, rising) {
-    const cls = rising ? "chip rising" : "chip";
-    return `<span class="${cls}" onclick="drillDown('${query.replace(/'/g,"\\'")}')">
-      ${query} <span class="val">${val}</span>
-    </span>`;
+    return `<span class="chip${rising?" rising":""}" onclick="drillDown('${esc2(query)}')">${query} <span class="val">${val}</span></span>`;
   }
 
-  async function loadTweets(keyword) {
+  /* ---- News ---- */
+  async function loadNews(keyword) {
     const lang = document.getElementById("langSelect").value;
-    const grid = document.getElementById("tweetsGrid");
-    grid.innerHTML = `<div class="placeholder"><span class="spinner"></span>ツイート取得中...</div>`;
+    const grid = document.getElementById("newsGrid");
+    grid.innerHTML = `<div class="placeholder"><span class="spinner"></span>ニュース取得中...</div>`;
 
     try {
-      const res = await fetch(`/api/tweets?keyword=${encodeURIComponent(keyword)}&count=10&lang=${lang}`);
+      const res = await fetch(`/api/news?keyword=${enc(keyword)}&count=10&lang=${lang}`);
       const data = await res.json();
-
-      if (!res.ok) throw new Error(data.detail || "エラー");
+      if (!res.ok) throw new Error(data.detail);
 
       if (data.error) {
         grid.innerHTML = `<div class="warn-msg">⚠ ${data.error}</div>`;
         return;
       }
-
-      if (!data.tweets || data.tweets.length === 0) {
-        grid.innerHTML = `<div class="placeholder">投稿が見つかりませんでした</div>`;
+      if (!data.articles?.length) {
+        grid.innerHTML = `<div class="placeholder">ニュースが見つかりませんでした</div>`;
         return;
       }
 
-      grid.innerHTML = data.tweets.map(tweetCard).join("");
+      grid.innerHTML = data.articles.map(articleCard).join("");
     } catch (e) {
       grid.innerHTML = `<div class="error-msg">⚠ ${e.message}</div>`;
     }
   }
 
-  function tweetCard(t) {
-    const date = t.created_at ? new Date(t.created_at).toLocaleDateString("ja-JP") : "";
-    const avatar = t.author?.avatar
-      ? `<img src="${t.author.avatar}" alt="" onerror="this.style.display='none'" />`
+  function articleCard(a) {
+    const date = a.published_at ? new Date(a.published_at).toLocaleDateString("ja-JP") : "";
+    const img = a.image
+      ? `<img class="news-thumb" src="${esc(a.image)}" alt="" onerror="this.style.display='none'">`
       : "";
-    const initials = (t.author?.name || "?")[0].toUpperCase();
-    const encodedKw = encodeURIComponent(t.text.slice(0, 40));
+    const relatedKw = a.title ? a.title.split(/[\s　]+/).slice(0,3).join(" ") : currentKeyword;
 
-    return `<div class="tweet-card">
-      <div class="tweet-header">
-        <div class="avatar">${avatar || `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--text-muted)">${initials}</div>`}</div>
-        <div class="author-info">
-          <div class="name">${esc(t.author?.name || "Unknown")}</div>
-          <div class="handle">@${esc(t.author?.username || "unknown")}</div>
-        </div>
-        <div style="margin-left:auto;font-size:12px;color:var(--text-muted)">${date}</div>
-      </div>
-      <div class="tweet-text">${esc(t.text)}</div>
-      <div class="tweet-footer">
-        <span class="metric">♥ ${fmt(t.metrics.likes)}</span>
-        <span class="metric">↺ ${fmt(t.metrics.retweets)}</span>
-        <span class="metric">💬 ${fmt(t.metrics.replies)}</span>
-        <div class="tweet-actions">
-          <button class="btn btn-sm btn-ghost" onclick="drillDown('${esc2(currentKeyword)} ${esc2(t.author?.username || "")}')">深堀り</button>
-          <a href="${t.url}" target="_blank" rel="noopener" class="btn btn-sm btn-ghost" style="text-decoration:none">X で見る</a>
+    return `<a class="news-card" href="${esc(a.url)}" target="_blank" rel="noopener">
+      ${img}
+      <div class="news-body">
+        <div class="news-title">${esc(a.title)}</div>
+        ${a.description ? `<div class="news-desc">${esc(a.description)}</div>` : ""}
+        <div class="news-footer">
+          <div class="news-meta">
+            <span class="news-source">${esc(a.source)}</span>
+            ${a.author ? `<span>${esc(a.author.split(",")[0])}</span>` : ""}
+            <span>${date}</span>
+          </div>
+          <button class="btn btn-sm btn-ghost" onclick="event.preventDefault();drillDown('${esc2(relatedKw)}')">深堀り</button>
         </div>
       </div>
-    </div>`;
+    </a>`;
   }
 
-  function esc(s) {
-    return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
-  }
+  /* ---- Helpers ---- */
+  function enc(s) { return encodeURIComponent(s); }
+  function esc(s) { return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
   function esc2(s) { return String(s).replace(/'/g,"\\'"); }
-  function fmt(n) { return n >= 1000 ? (n/1000).toFixed(1)+"K" : n; }
+  function none() { return `<span style="color:var(--text-muted);font-size:13px">なし</span>`; }
 
-  document.getElementById("langSelect").addEventListener("change", () => {
-    if (currentKeyword) loadTweets(currentKeyword);
-  });
-
+  document.getElementById("langSelect").addEventListener("change", () => { if (currentKeyword) loadNews(currentKeyword); });
   document.getElementById("timeframe").addEventListener("change", () => {
-    if (currentKeyword) {
-      loadTrends(currentKeyword);
-      loadRelated(currentKeyword);
-    }
+    if (currentKeyword) { loadTrends(currentKeyword); loadRelated(currentKeyword); }
   });
 </script>
 </body>

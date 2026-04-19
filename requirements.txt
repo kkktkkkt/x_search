@@ -1,0 +1,5 @@
+fastapi
+uvicorn
+pytrends
+httpx
+python-dotenv

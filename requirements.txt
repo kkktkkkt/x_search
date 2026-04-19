@@ -1,0 +1,5 @@
+fastapi
+uvicorn
+pytrends
+tweepy
+python-dotenv
